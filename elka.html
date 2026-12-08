@@ -1,0 +1,204 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ёлка безопасности — открытка</title>
+<style>
+  html, body { margin: 0; min-height: 100%; background: #071a12; }
+  body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: #eaf6ee; text-align: center;
+    background: linear-gradient(180deg, #08150f 0%, #0e3a2a 60%, #14523a 100%);
+    min-height: 100vh; padding: 24px 16px 48px;
+  }
+  #snow { position: fixed; inset: 0; pointer-events: none; }
+  .wrap { position: relative; max-width: 640px; margin: 0 auto; }
+  h1 { color: #f1c40f; font-size: clamp(26px, 6vw, 44px); margin: 18px 0 6px;
+       text-shadow: 0 0 18px rgba(241,196,15,.45); }
+  .sub { color: #bdeedd; font-size: clamp(14px, 3vw, 19px); margin-bottom: 28px; }
+  .card {
+    background: rgba(255,255,255,.06); border: 2px solid rgba(201,162,39,.55);
+    border-radius: 20px; padding: 28px 22px;
+    box-shadow: 0 8px 40px rgba(0,0,0,.45);
+    animation: pop .5s ease-out;
+  }
+  .card.gold { border-color: #f1c40f; box-shadow: 0 0 34px rgba(241,196,15,.35); }
+  .num { color: #9fd8bb; font-size: 14px; letter-spacing: .1em; margin-bottom: 10px; }
+  .badge { display: inline-block; margin: 0 0 14px; padding: 4px 14px; border-radius: 999px;
+           font-size: 13px; font-weight: 700; letter-spacing: .08em; }
+  .badge.gold { background: rgba(241,196,15,.15); color: #f1c40f; border: 1px solid #f1c40f; }
+  .msg { font-size: clamp(18px, 4vw, 26px); line-height: 1.45; margin: 10px 0 4px; }
+  .term {
+    font-family: "Consolas", "Courier New", monospace;
+    background: #04140c; border: 1px solid #2ecc71; border-radius: 12px;
+    padding: 18px 14px; margin: 16px 0; color: #39ff9a;
+    font-size: clamp(15px, 3.5vw, 20px); word-break: break-all;
+    text-shadow: 0 0 8px rgba(57,255,154,.5);
+  }
+  .term::before { content: "$ "; color: #6fcf9d; }
+  .btn {
+    display: inline-block; margin-top: 16px; padding: 12px 26px;
+    border: 0; border-radius: 12px; cursor: pointer;
+    background: linear-gradient(180deg, #2ecc71, #1f8b4d); color: #fff;
+    font-size: 16px; font-weight: 700;
+  }
+  .btn:active { transform: scale(.97); }
+  .hint { color: #6fcf9d; font-size: 14px; margin-top: 14px; }
+  .progress { margin-top: 34px; color: #9fd8bb; font-size: 15px; }
+  .bar { max-width: 360px; height: 8px; margin: 10px auto 0;
+         background: rgba(255,255,255,.1); border-radius: 99px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0;
+           background: linear-gradient(90deg, #2ecc71, #f1c40f); transition: width .6s; }
+  .greet { margin-top: 36px; color: #ffd97a; font-size: clamp(15px, 3vw, 20px); }
+  @keyframes pop { from { transform: scale(.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div class="wrap">
+  <h1>🎄 ЁЛКА БЕЗОПАСНОСТИ</h1>
+  <div class="sub">С Новым годом! Отдел информационной безопасности</div>
+
+  <div id="empty" class="card" style="display:none">
+    <div class="msg">Откройте эту страницу, отсканировав QR-код<br>на нашей ёлке безопасности 🎁</div>
+  </div>
+
+  <div id="cell" class="card" style="display:none">
+    <div class="num" id="num"></div>
+    <div id="badge"></div>
+    <div id="content"></div>
+  </div>
+
+  <div class="progress">
+    Открыто ячеек: <b id="cnt">0</b> из 28
+    <div class="bar"><i id="fill"></i></div>
+  </div>
+
+  <div class="greet">Желаем нуля уязвимостей и ста процентов праздника!<br>— команда ИБ 🛡️</div>
+</div>
+
+<script>
+window.onerror = function (msg) {
+  var b = document.createElement('div');
+  b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:999;background:#a02020;color:#fff;font:13px Consolas,monospace;padding:6px;text-align:left';
+  b.textContent = 'ОШИБКА: ' + msg;
+  document.body.appendChild(b);
+};
+
+var TEXTS = [
+  "С Новым годом! Команда ИБ поздравляет тебя",
+  "flag{санта_работает_под_прикрытием}",
+  "Промокод на кофе: NOEL-SEC-2026 (предъявить с улыбкой)",
+  "Ты проверил бэкапы перед праздниками? Молодец",
+  "Внимание: обнаружен высокий уровень праздничного настроения",
+  "Это ловушка. Но красивая.",
+  "flag{дед_мороз_использует_2fa}",
+  "Пароль от праздничного настроения: мандарин42",
+  "Сертификат доброты выдан. Действителен весь год",
+  "Пусто. Как в кэше в пятницу вечером.",
+  "Поздравляем: +10 к новогоднему настроению",
+  "Загадай желание. Это была двойная проверка от Санты",
+  "flag{снеговик_не_бот}",
+  "Инцидент закрыт: все мандарины учтены",
+  "Никому не рассказывай, что здесь написано. Особенно бухгалтерии",
+  "Ты нашёл пасхалку! Расскажи об этом Санте",
+  "Uptime хорошего настроения: 100%",
+  "Ошибка 404: работа не найдена. Отдыхай!",
+  "flag{сканер_нашёл_новый_год_в_сети}",
+  "Желаю нуля уязвимостей и ста процентов праздника",
+  "Финал! Дошёл сюда — ты легенда этого офиса",
+  "Антивирус хорошего настроения обновлён до версии 2027",
+  "Обнаружена уязвимость: слишком много мандаринов. Исправлению не подлежит",
+  "Совет на год: пароли — как подарки, лучше уникальные",
+  "Здесь мог быть баннер. Но тут праздник",
+  "Секретный ингредиент оливье разглашению не подлежит",
+  "Официально: работать 31 декабря после 18:00 запрещено регламентом",
+  "Ты дочитал до конца. Уровень дотошности: senior"
+];
+var GOLD = { 21: true };
+
+var n = parseInt((location.hash || "").replace("#", ""), 10);
+var empty = document.getElementById('empty');
+var cell  = document.getElementById('cell');
+
+if (n >= 1 && n <= TEXTS.length) {
+  empty.style.display = 'none';
+  cell.style.display = 'block';
+  var text = TEXTS[n - 1];
+  var isFlag = text.indexOf('flag{') === 0;
+  var isGold = GOLD[n];
+
+  if (isGold) cell.className = 'card gold';
+
+  document.getElementById('num').textContent = 'ЯЧЕЙКА ' + (n < 10 ? '0' + n : n) + ' ИЗ 28';
+
+  var badge = document.getElementById('badge');
+  if (isGold) { badge.innerHTML = '<span class="badge gold">✦ ПРИЗОВАЯ ЯЧЕЙКА</span>'; }
+  else if (isFlag) { badge.innerHTML = '<span class="badge" style="background:rgba(46,204,113,.15);color:#39ff9a;border:1px solid #2ecc71">🎯 ФЛАГ НАЙДЕН</span>'; }
+  else badge.innerHTML = '';
+
+  var content = document.getElementById('content');
+  if (isFlag) {
+    content.innerHTML = '<div class="term" id="ftext"></div>' +
+      '<button class="btn" id="copy">Скопировать флаг</button>' +
+      '<div class="hint">Покажите этот флаг организатору</div>';
+    document.getElementById('ftext').textContent = text;
+    document.getElementById('copy').onclick = function () {
+      var t = text;
+      function ok() {
+        document.getElementById('copy').textContent = '✓ Скопировано';
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(t).then(ok, function () { fallback(t); ok(); });
+      } else { fallback(t); ok(); }
+      function fallback(s) {
+        var ta = document.createElement('textarea');
+        ta.value = s; document.body.appendChild(ta);
+        ta.select(); try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+    };
+  } else {
+    content.innerHTML = '<div class="msg" id="mtxt"></div>';
+    document.getElementById('mtxt').textContent = text;
+  }
+
+  /* счётчик посещённых ячеек */
+  try {
+    var seen = JSON.parse(localStorage.getItem('elka_seen') || '{}');
+    seen[n] = true;
+    localStorage.setItem('elka_seen', JSON.stringify(seen));
+    var total = Object.keys(seen).length;
+    document.getElementById('cnt').textContent = total;
+    document.getElementById('fill').style.width = Math.round(total * 100 / 28) + '%';
+  } catch (e) {}
+} else {
+  empty.style.display = 'block';
+}
+
+/* снег */
+var cv = document.getElementById('snow'), ctx = cv.getContext('2d');
+function fit() { cv.width = innerWidth; cv.height = innerHeight; }
+fit(); addEventListener('resize', fit);
+var flakes = [], TAU = Math.PI * 2;
+for (var i = 0; i < 90; i++)
+  flakes.push({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.5,
+                s: 0.0004 + Math.random() * 0.0012, ph: Math.random() * TAU });
+function loop(t) {
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  for (var j = 0; j < flakes.length; j++) {
+    var f = flakes[j];
+    f.y += f.s; f.x += Math.sin(t / 1400 + f.ph) * 0.0004;
+    if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); }
+    if (f.x > 1.02) f.x = -0.02; if (f.x < -0.02) f.x = 1.02;
+    ctx.globalAlpha = 0.5;
+    ctx.beginPath(); ctx.arc(f.x * cv.width, f.y * cv.height, f.r, 0, TAU);
+    ctx.fillStyle = '#eef7f2'; ctx.fill();
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
